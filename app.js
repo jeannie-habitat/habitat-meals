@@ -224,6 +224,7 @@ function filtered(mealFilter,q){
     if(mealFilter&&mealFilter!=='all'){if(mealFilter==='snack-or-dessert'){if(r.meal!=='snack'&&r.meal!=='dessert')return false}else if(mealFilter==='main'){if(r.meal!=='lunch'&&r.meal!=='dinner')return false}else if(r.meal!==mealFilter)return false}
     if(UI.mine&&!fitsMe(r))return false;
     if(UI.quick&&r.mins>15)return false;
+    if(UI.hiprot&&(r.protein||0)<30)return false;
     if(UI.nocook&&r.style==='cook')return false;
     if(UI.cuisine!=='all'&&r.cuisine!==UI.cuisine)return false;
     if(UI.appl&&UI.appl!=='all'&&!applFits(r,UI.appl))return false;
@@ -254,9 +255,9 @@ function applFits(r,k){
   var rest=s.filter(function(x){return x!==k&&!(alt&&(x==='oven'||x==='airfryer'))&&!(x==='microwave'&&k!=='microwave')});
   if(k==='airfryer')return rest.filter(function(x){return x!=='stove'}).length===0;
   return rest.length===0}
-function activeFilters(){return (UI.appl&&UI.appl!=='all'?1:0)+(UI.mine?0:1)+(UI.sort?1:0)+(UI.nocook?1:0)+(UI.quick?1:0)+(UI.gotos?1:0)+(UI.cuisine!=='all'?1:0)}
+function activeFilters(){return (UI.appl&&UI.appl!=='all'?1:0)+(UI.mine?0:1)+(UI.sort?1:0)+(UI.nocook?1:0)+(UI.quick?1:0)+(UI.hiprot?1:0)+(UI.gotos?1:0)+(UI.cuisine!=='all'?1:0)}
 function toggles(){
-  return '<div class="chips"><button class="chip" data-act="tog" data-k="mine" aria-pressed="'+UI.mine+'">Suits me</button><button class="chip" data-act="tog" data-k="gotos" aria-pressed="'+UI.gotos+'">★ My go-tos</button><button class="chip" data-act="tog" data-k="nocook" aria-pressed="'+UI.nocook+'">No cooking</button><button class="chip" data-act="tog" data-k="quick" aria-pressed="'+UI.quick+'">15 min or less</button></div>'}
+  return '<div class="chips"><button class="chip" data-act="tog" data-k="mine" aria-pressed="'+UI.mine+'">Suits me</button><button class="chip" data-act="tog" data-k="gotos" aria-pressed="'+UI.gotos+'">★ My go-tos</button><button class="chip" data-act="tog" data-k="nocook" aria-pressed="'+UI.nocook+'">No cooking</button><button class="chip" data-act="tog" data-k="quick" aria-pressed="'+UI.quick+'">15 min or less</button><button class="chip" data-act="tog" data-k="hiprot" aria-pressed="'+!!UI.hiprot+'">High protein</button></div>'}
 function filterBox(searchId,q,placeholder,withCuisine){
   var n=activeFilters();
   var h='<div class="searchrow"><input type="search" id="'+searchId+'" placeholder="'+placeholder+'" value="'+esc(q)+'" aria-label="Search"><button class="btn small" data-act="filters" aria-expanded="'+UI.showF+'">Filters'+(n?' · '+n:'')+'</button></div>';
@@ -827,7 +828,7 @@ root.addEventListener('click',function(e){
   else if(a==='hs-later'){UI.hsLater=true;render()}
   else if(a==='hs-show'){S.hsDone=false;UI.hsLater=false;go('week');render();window.scrollTo(0,0)}
   else if(a==='clear-search'){if(UI.sheet&&UI.sheet.type==='pick')UI.sheet.q='';else UI.q='';render();var qi=DOC.getElementById(UI.sheet?'pq':'q');if(qi)qi.focus()}
-  else if(a==='clear-filters'){UI.q='';if(UI.sheet&&UI.sheet.type==='pick')UI.sheet.q='';UI.mine=true;UI.sort=false;UI.nocook=false;UI.quick=false;UI.gotos=false;UI.cuisine='all';UI.appl='all';UI.meal='all';UI.showF=false;render()}
+  else if(a==='clear-filters'){UI.q='';if(UI.sheet&&UI.sheet.type==='pick')UI.sheet.q='';UI.mine=true;UI.sort=false;UI.nocook=false;UI.quick=false;UI.hiprot=false;UI.gotos=false;UI.cuisine='all';UI.appl='all';UI.meal='all';UI.showF=false;render()}
   else if(a==='wk'){var w=+b.dataset.w;if(w!==UI.wk){useWeek(w);UI.day=w===0?todayIdx():0;render()}}
   else if(a==='copy-week'){var src=planFor(0),dst=planFor(1),filled=0;DAYS.forEach(function(x){SLOTS.forEach(function(z){if(dst[x]&&dst[x][z[0]])filled++})});
     if(filled&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Next week already has meals. Tap again to replace them';return}
