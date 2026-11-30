@@ -261,7 +261,7 @@ function toggles(){
 function filterBox(searchId,q,placeholder,withCuisine){
   var n=activeFilters();
   var h='<div class="searchrow"><input type="search" id="'+searchId+'" placeholder="'+placeholder+'" value="'+esc(q)+'" aria-label="Search"><button class="btn small" data-act="filters" aria-expanded="'+UI.showF+'">Filters'+(n?' · '+n:'')+'</button></div>';
-  if(UI.showF)h+='<div class="filterpanel">'+toggles()+(withCuisine?'<label class="inline-select"><span>Cuisine</span><select id="cuisine">'+[['all','All cuisines']].concat(CUISINES.map(function(c){return [c,c]})).map(function(o){return '<option value="'+o[0]+'"'+(UI.cuisine===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><label class="inline-select"><span>Cooked in</span><select id="appl">'+[['all','Any appliance']].concat(APPL).map(function(o){return '<option value="'+o[0]+'"'+((UI.appl||'all')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>':'')+'<p class="small muted" style="margin:0">“Suits me” hides anything outside your eating style or foods you’ve left out.</p></div>';
+  if(UI.showF)h+='<div class="filterpanel">'+toggles()+(withCuisine?'<label class="inline-select"><span>Cooked in</span><select id="appl">'+[['all','Any appliance']].concat(APPL).map(function(o){return '<option value="'+o[0]+'"'+((UI.appl||'all')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>':'')+'<p class="small muted" style="margin:0">“Suits me” hides anything outside your eating style or foods you’ve left out.</p></div>';
   return h}
 function vRecipes(){
   var list=filtered(UI.meal,UI.q);
@@ -516,18 +516,16 @@ function detailHtml(r){
     h+='<div class="actbox"><div class="pair"><label>Meal<select id="add-slot">'+slots.map(function(z){return '<option value="'+z[0]+'"'+(s.slotSel===z[0]?' selected':'')+'>'+z[1]+'</option>'}).join('')+'</select></label><label>From ('+(UI.wk?'next':'this')+' week)<select id="add-day">'+DAYS.map(function(d,i){return '<option value="'+i+'"'+(i===(s.dayStart!=null?s.dayStart:(n>1&&UI.day>=5?0:UI.day))?' selected':'')+'>'+d+' '+dayDate(UI.wk,i).getDate()+'</option>'}).join('')+'</select></label></div>'+
       '<div class="sizebar"><span>Days<br><span class="small muted">'+(n>1?'Cook once, eat it '+n+' days':'Just once')+'</span></span><span class="sizer" role="group" aria-label="Number of days"><button data-act="serves" data-dir="-1" aria-label="Fewer days"'+(n<=1?' disabled':'')+'>−</button><span>'+n+'</span><button data-act="serves" data-dir="1" aria-label="More days"'+(n>=7?' disabled':'')+'>+</button></span></div>'+
       prepWarn(r,n)+'<div class="row"><button class="btn primary" data-act="add" data-id="'+r.id+'">'+(n>1?'Add '+n+' days':'Add to my week')+'</button>'+favBtn+'</div></div>'}
-  if((r.tags||[]).length)h+='<div class="tags" style="margin-bottom:12px">'+r.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join('')+'</div>';
   if(r.custom&&r.est)h+='<p class="small muted">Numbers estimated from the ingredients'+(r.serves>1?', per serve (makes '+r.serves+')':'')+'.</p>';
   if(r.custom&&!(r.ingredients||[]).length)h+='<p class="small muted">'+(r.readymade?'Ready-made. It shows under “Ready-made meals” on your shopping list.':'No ingredients saved, so this isn’t on your shopping list. Tap Edit to add some.')+'</p>';
   else if(r.batch)h+=(function(){var L=r.ingredients||[],I=ingInfo(L,kcal(r)*r.batch);return ingToggle(I)+'<h3>Ingredients <span class="small muted" style="font-weight:400">whole batch, makes '+r.batch+' serves</span></h3><ul>'+L.map(function(i,j){return subLi(r,j,ingLi(i,I[j]),x)}).join('')+'</ul>'+subAsk(r)+(S.hideCal?'':'<p class="small muted">Calories next to each ingredient are for the whole batch.</p>')+swapTips(L)})()+'<p class="note">Your portion is '+(x===1?'1 serve':frac(x)+' serves')+' of the '+r.batch+'. The kcal and macros above are for your portion.</p>';
   else h+=(function(){var L=(r.ingredients||[]).map(function(i){return scaleLine(i,x)}),I=ingInfo(L,r.custom?0:kcal(r)*x);return ingToggle(I)+'<h3>Ingredients'+(x!==1?' <span class="small muted" style="font-weight:400">for your portion (×'+frac(x)+')</span>':'')+'</h3><ul>'+L.map(function(i,j){return subLi(r,j,ingLi(i,I[j]),x)}).join('')+'</ul>'+subAsk(r)+(!S.hideCal&&I.some(function(z){return z&&z.cal>=2.5})?'<p class="small muted">Calories next to each ingredient are rounded estimates for your portion.</p>':'')+(r.custom?'':swapTips(L))})();
   h+=subNote(r,x);
   if(r.gfnote&&S.targets.gf)h+='<p class="note">'+esc(r.gfnote)+'</p>';
-  if(r.flavour)h+='<div class="flavour"><b>Make it taste great</b><p>'+esc(r.flavour)+'</p></div>';
+  if(r.flavour)h+='<details class="more"><summary>Tips to make it taste great</summary><p class="small" style="margin:4px 0 12px">'+esc(r.flavour)+'</p></details>';
   if((r.steps||[]).length)h+='<h3>Method</h3><ol>'+(r.steps||[]).map(function(i){return '<li>'+esc(i)+'</li>'}).join('')+'</ol>';
   if(r.tip)h+='<p class="note">'+esc(r.tip)+'</p>';
   if(r.source)h+='<p class="small muted">Recipe from '+esc(r.source)+'</p>';
-  if(!r.custom)h+='<p class="small muted">About '+fmt(r.hp*x)+' palm protein · '+fmt(r.hv*x)+' fist veg · '+fmt(r.hc*x)+' cupped hand carbs · '+fmt(r.hf*x)+' thumb fats</p>';
   if(r.custom)h+='<div class="row" style="margin-top:12px"><button class="btn small" data-act="mine-edit" data-id="'+r.id+'">Edit</button><button class="btn small danger" data-act="mine-del" data-id="'+r.id+'">'+(deleteArmed===r.id?'Tap again to delete':'Delete')+'</button></div>';
   return h}
 function prepWarn(r,n){
