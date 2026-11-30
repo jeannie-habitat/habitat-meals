@@ -235,7 +235,7 @@ function filtered(mealFilter,q){
 
 
 /* ---------- which appliance a recipe is cooked in (from its method) ---------- */
-var APPL=[['stove','Stovetop only'],['oven','Oven only'],['airfryer','Air fryer'],['microwave','Microwave only'],['ricecooker','Rice cooker'],['slowcooker','Slow cooker']];
+var APPL=[['oven','Oven only'],['airfryer','Air fryer'],['microwave','Microwave only'],['ricecooker','Rice cooker'],['slowcooker','Slow cooker']];
 var APPL_RE={ricecooker:/rice cooker/i,slowcooker:/slow cooker|crock ?pot/i,airfryer:/air[- ]?fr(y|ie)/i,oven:/\boven\b|\bbake\b|baking (tray|dish|paper)|\broast\b|under the grill|grill (for|until|on)/i,microwave:/microwave/i,
   stove:/\bpan\b|frying pan|saucepan|\bpot\b|\bwok\b|simmer|bring (it )?to (the |a )?boil|\bboil (the|for|until)|stir-?fry(?! veg| mix| sauce| strips)|sauté|saute|stovetop|(^|[^-\w])fry\b|\bsear\b|poach|\bscramble|\b(cook|brown|fry|sear|grill|boil) (the |your |all the )?(pasta|noodles|spaghetti|penne|soba|quinoa|gnocchi|rice|mince|chicken|beef|pork|eggs?|steak|salmon|bacon|lamb|tofu|prawns|onion|patt(y|ies)|fish|tortellini|ravioli|risoni|lentils)|pan-?fry|griddle|sandwich press|heat (a |the |some )?(oil|pan|wok)/i};
 var APPL_FIX={r30:['oven','stove'],v04:['oven','stove']};
