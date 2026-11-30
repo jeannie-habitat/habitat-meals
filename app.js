@@ -136,6 +136,7 @@ function targetFields(t,full){
   '<fieldset class="mealsel"><legend>Which meals do you eat?</legend><div class="checks">'+SLOTS.map(function(z){return '<label class="check"><input type="checkbox" class="t-slot" value="'+z[0]+'"'+((t.slots||DEFAULT_SLOTS).indexOf(z[0])>=0?' checked':'')+'> '+z[1]+'</label>'}).join('')+'</div><p class="small muted" style="margin:4px 0 0">Skip breakfast? Untick it and your other meals get bigger.</p></fieldset>'+
   '<div class="checks"><label class="check"><input type="checkbox" id="t-df"'+(t.df?' checked':'')+'> Dairy-free</label><label class="check"><input type="checkbox" id="t-gf"'+(t.gf?' checked':'')+'> Gluten-free</label></div>'+
   '<label>Foods to leave out <span class="hint">Separate with commas, e.g. mushroom, prawns. Always check labels if you have an allergy.</span><input type="text" id="t-avoid" value="'+esc(t.avoid)+'"></label>'+
+  '<label class="check"><input type="checkbox" id="t-ingcal"'+(S.hideCal?'':' checked')+'> Show calories next to each ingredient in recipes</label>'+
   '<details class="more"'+(full?' open':'')+'><summary>Hand portions from your guide (optional)</summary><div class="pair"><label>Protein palms<input type="number" id="t-hp" step="0.5" min="0" value="'+t.hp+'"></label><label>Veg fists<input type="number" id="t-hv" step="0.5" min="0" value="'+t.hv+'"></label><label>Carb cupped hands<input type="number" id="t-hc" step="0.5" min="0" value="'+t.hc+'"></label><label>Fat thumbs<input type="number" id="t-hf" step="0.5" min="0" value="'+t.hf+'"></label></div></details>'}
 function standalone(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}catch(e){return false}}
 function device(){var u=navigator.userAgent||'';if(/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Line\//i.test(u))return 'inapp';if(/iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ios';if(/Android/i.test(u))return 'android';return 'other'}
@@ -600,7 +601,7 @@ function ingInfo(lines,total){
   var sum=0,all=true;out.forEach(function(x){if(!x)all=false;else sum+=x.cal});
   if(all&&sum>0&&total>0&&total/sum>0.75&&total/sum<1.33){var f=total/sum;out.forEach(function(x){x.cal*=f})}
   return out}
-function ingToggle(I){return I.some(function(z){return z&&z.cal>=2.5})?'<button type="button" class="btn small ghost" data-act="ingcal" style="float:right;margin-top:14px" aria-pressed="'+!S.hideCal+'">'+(S.hideCal?'Show calories':'Hide calories')+'</button>':''}
+function ingToggle(I){return '';return I.some(function(z){return z&&z.cal>=2.5})?'<button type="button" class="btn small ghost" data-act="ingcal" style="float:right;margin-top:14px" aria-pressed="'+!S.hideCal+'">'+(S.hideCal?'Show calories':'Hide calories')+'</button>':''}
 function ingLi(line,info){
   var t=esc(line);if(!info)return '<li>'+t+'</li>';
   if(info.sp)t+=' <span class="muted">(about '+info.sp+'g)</span>';
@@ -868,11 +869,12 @@ root.addEventListener('input',function(e){
   else if(t.id==='m-q'){DOC.getElementById('m-res').innerHTML=foodSearch(t.value).map(function(k){return '<button type="button" class="chip" data-act="m-add" data-k="'+k+'">+ '+esc(foodName(k))+'</button>'}).join('')||(t.value.trim().length>1?'<p class="small muted" style="margin:4px 0">No match. Try a simpler word, or add the numbers under “Edit the numbers”.</p>':'')}
   else if(t.classList&&t.classList.contains('m-g')){var it=UI.sheet.mi.items[+t.dataset.i];it.g=t.value;UI.sheet.mi.manual=false;mineSum()}
   else if(t.id==='m-meal'){mineSum()}
+  else if(t.id==='t-ingcal'){S.hideCal=!t.checked;save()}
   else if(t.id==='e-p'||t.id==='e-c'||t.id==='e-f'){var k=kcal({protein:val('e-p'),carbs:val('e-c'),fat:val('e-f')});DOC.getElementById('e-kcal').textContent='That works out to about '+k+' calories per standard serve.'}});
 root.addEventListener('submit',function(e){
   e.preventDefault();
   if(e.target.id==='targets-form'){
-    S.setup=true;var sl=[].slice.call(root.querySelectorAll('.t-slot:checked')).map(function(i){return i.value});S.targets={slots:sl.length?sl:DEFAULT_SLOTS.slice(),name:S.targets.name||'',kcal:val('t-kcal')||1600,hp:val('t-hp'),hv:val('t-hv'),hc:val('t-hc'),hf:val('t-hf'),style:DOC.getElementById('t-style').value,df:DOC.getElementById('t-df').checked,gf:DOC.getElementById('t-gf').checked,avoid:DOC.getElementById('t-avoid').value,example:false};
+    S.setup=true;var ic=DOC.getElementById('t-ingcal');if(ic)S.hideCal=!ic.checked;var sl=[].slice.call(root.querySelectorAll('.t-slot:checked')).map(function(i){return i.value});S.targets={slots:sl.length?sl:DEFAULT_SLOTS.slice(),name:S.targets.name||'',kcal:val('t-kcal')||1600,hp:val('t-hp'),hv:val('t-hv'),hc:val('t-hc'),hf:val('t-hf'),style:DOC.getElementById('t-style').value,df:DOC.getElementById('t-df').checked,gf:DOC.getElementById('t-gf').checked,avoid:DOC.getElementById('t-avoid').value,example:false};
     Object.keys(S.plans).forEach(function(k){var pl=S.plans[k];DAYS.forEach(function(d){SLOTS.forEach(function(z){if(S.targets.slots.indexOf(z[0])<0&&pl[d])pl[d][z[0]]=''})})});useWeek(UI.wk);resizeAll();save();render();var st=DOC.getElementById('t-status');if(st)st.textContent='Saved. Your meals have been resized.'}
   else if(e.target.id==='edit-form'){saveRecipe()}
   else if(e.target.id==='mine-form'){saveMine()}});
