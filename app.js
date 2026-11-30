@@ -256,7 +256,7 @@ function applFits(r,k){
   return rest.length===0}
 function activeFilters(){return (UI.appl&&UI.appl!=='all'?1:0)+(UI.mine?0:1)+(UI.sort?1:0)+(UI.nocook?1:0)+(UI.quick?1:0)+(UI.gotos?1:0)+(UI.cuisine!=='all'?1:0)}
 function toggles(){
-  return '<div class="chips"><button class="chip" data-act="tog" data-k="mine" aria-pressed="'+UI.mine+'">Suits me</button><button class="chip" data-act="tog" data-k="gotos" aria-pressed="'+UI.gotos+'">★ My go-tos</button><button class="chip" data-act="tog" data-k="nocook" aria-pressed="'+UI.nocook+'">No cooking</button><button class="chip" data-act="tog" data-k="quick" aria-pressed="'+UI.quick+'">15 min or less</button><button class="chip" data-act="tog" data-k="sort" aria-pressed="'+UI.sort+'">Most protein first</button></div>'}
+  return '<div class="chips"><button class="chip" data-act="tog" data-k="mine" aria-pressed="'+UI.mine+'">Suits me</button><button class="chip" data-act="tog" data-k="gotos" aria-pressed="'+UI.gotos+'">★ My go-tos</button><button class="chip" data-act="tog" data-k="nocook" aria-pressed="'+UI.nocook+'">No cooking</button><button class="chip" data-act="tog" data-k="quick" aria-pressed="'+UI.quick+'">15 min or less</button></div>'}
 function filterBox(searchId,q,placeholder,withCuisine){
   var n=activeFilters();
   var h='<div class="searchrow"><input type="search" id="'+searchId+'" placeholder="'+placeholder+'" value="'+esc(q)+'" aria-label="Search"><button class="btn small" data-act="filters" aria-expanded="'+UI.showF+'">Filters'+(n?' · '+n:'')+'</button></div>';
