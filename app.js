@@ -39,7 +39,7 @@ var UI={wk:0,view:viewFromHash(),day:todayIdx(),meal:'all',q:'',quick:false,mine
 var art=null,canEdit=false,deleteArmed=null,sampler=null,assets=null,mcpH=null;
 
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({targets:S.targets,plans:S.plans,setup:S.setup,favs:S.favs,custom:S.custom,ticks:S.ticks,hsDone:S.hsDone}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({targets:S.targets,plans:S.plans,setup:S.setup,favs:S.favs,custom:S.custom,ticks:S.ticks,hsDone:S.hsDone,hideCal:!!S.hideCal}))}catch(e){}}
 function todayIdx(){var d=new Date().getDay();return d===0?6:d-1}
 function viewFromHash(){var h=(location.hash||'').slice(1);return ['week','recipes','prep','shopping','targets','coach'].indexOf(h)>=0?h:'week'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -495,8 +495,8 @@ function detailHtml(r){
   if((r.tags||[]).length)h+='<div class="tags" style="margin-bottom:12px">'+r.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join('')+'</div>';
   if(r.custom&&r.est)h+='<p class="small muted">Numbers estimated from the ingredients'+(r.serves>1?', per serve (makes '+r.serves+')':'')+'.</p>';
   if(r.custom&&!(r.ingredients||[]).length)h+='<p class="small muted">'+(r.readymade?'Ready-made. It shows under “Ready-made meals” on your shopping list.':'No ingredients saved, so this isn’t on your shopping list. Tap Edit to add some.')+'</p>';
-  else if(r.batch)h+=(function(){var L=r.ingredients||[],I=ingInfo(L,kcal(r)*r.batch);return '<h3>Ingredients <span class="small muted" style="font-weight:400">whole batch, makes '+r.batch+' serves</span></h3><ul>'+L.map(function(i,j){return ingLi(i,I[j])}).join('')+'</ul><p class="small muted">Calories next to each ingredient are for the whole batch.</p>'+swapTips(L)})()+'<p class="note">Your portion is '+(x===1?'1 serve':frac(x)+' serves')+' of the '+r.batch+'. The kcal and macros above are for your portion.</p>';
-  else h+=(function(){var L=(r.ingredients||[]).map(function(i){return scaleLine(i,x)}),I=ingInfo(L,r.custom?0:kcal(r)*x);return '<h3>Ingredients'+(x!==1?' <span class="small muted" style="font-weight:400">for your portion (×'+frac(x)+')</span>':'')+'</h3><ul>'+L.map(function(i,j){return ingLi(i,I[j])}).join('')+'</ul>'+(I.some(function(z){return z&&z.cal>=2.5})?'<p class="small muted">Calories next to each ingredient are rounded estimates for your portion.</p>':'')+(r.custom?'':swapTips(L))})();
+  else if(r.batch)h+=(function(){var L=r.ingredients||[],I=ingInfo(L,kcal(r)*r.batch);return ingToggle(I)+'<h3>Ingredients <span class="small muted" style="font-weight:400">whole batch, makes '+r.batch+' serves</span></h3><ul>'+L.map(function(i,j){return ingLi(i,I[j])}).join('')+'</ul>'+(S.hideCal?'':'<p class="small muted">Calories next to each ingredient are for the whole batch.</p>')+swapTips(L)})()+'<p class="note">Your portion is '+(x===1?'1 serve':frac(x)+' serves')+' of the '+r.batch+'. The kcal and macros above are for your portion.</p>';
+  else h+=(function(){var L=(r.ingredients||[]).map(function(i){return scaleLine(i,x)}),I=ingInfo(L,r.custom?0:kcal(r)*x);return ingToggle(I)+'<h3>Ingredients'+(x!==1?' <span class="small muted" style="font-weight:400">for your portion (×'+frac(x)+')</span>':'')+'</h3><ul>'+L.map(function(i,j){return ingLi(i,I[j])}).join('')+'</ul>'+(!S.hideCal&&I.some(function(z){return z&&z.cal>=2.5})?'<p class="small muted">Calories next to each ingredient are rounded estimates for your portion.</p>':'')+(r.custom?'':swapTips(L))})();
   if(r.gfnote&&S.targets.gf)h+='<p class="note">'+esc(r.gfnote)+'</p>';
   if(r.flavour)h+='<div class="flavour"><b>Make it taste great</b><p>'+esc(r.flavour)+'</p></div>';
   if((r.steps||[]).length)h+='<h3>Method</h3><ol>'+(r.steps||[]).map(function(i){return '<li>'+esc(i)+'</li>'}).join('')+'</ol>';
@@ -600,10 +600,11 @@ function ingInfo(lines,total){
   var sum=0,all=true;out.forEach(function(x){if(!x)all=false;else sum+=x.cal});
   if(all&&sum>0&&total>0&&total/sum>0.75&&total/sum<1.33){var f=total/sum;out.forEach(function(x){x.cal*=f})}
   return out}
+function ingToggle(I){return I.some(function(z){return z&&z.cal>=2.5})?'<button type="button" class="btn small ghost" data-act="ingcal" style="float:right;margin-top:14px" aria-pressed="'+!S.hideCal+'">'+(S.hideCal?'Show calories':'Hide calories')+'</button>':''}
 function ingLi(line,info){
   var t=esc(line);if(!info)return '<li>'+t+'</li>';
   if(info.sp)t+=' <span class="muted">(about '+info.sp+'g)</span>';
-  if(info.cal>=2.5)t+=' <span class="muted" style="white-space:nowrap">· '+(info.cal<20?Math.round(info.cal):Math.round(info.cal/5)*5)+' cal</span>';
+  if(info.cal>=2.5&&!S.hideCal)t+=' <span class="muted" style="white-space:nowrap">· '+(info.cal<20?Math.round(info.cal):Math.round(info.cal/5)*5)+' cal</span>';
   return '<li>'+t+'</li>'}
 var SWAPS=[[/high[- ]protein (greek )?yog|protein yog/i,'<b>High-protein yoghurt</b> (YoPro, Chobani Fit or similar). Regular Greek-style yoghurt has about half the protein and more calories.'],
  [/5-star|extra lean.*mince/i,'<b>Extra lean (5-star) mince.</b> Regular mince has about double the calories.'],
@@ -797,6 +798,7 @@ root.addEventListener('click',function(e){
   else if(a==='m-del'){UI.sheet.mi.items.splice(+b.dataset.i,1);UI.sheet.mi.manual=false;mineRefresh()}
   else if(a==='m-serves'){var mi=UI.sheet.mi;mi.serves=Math.max(1,Math.min(24,(mi.serves||1)+(+b.dataset.d)));mi.manual=false;mineRefresh()}
   else if(a==='m-paste'){minePaste()}
+  else if(a==='ingcal'){S.hideCal=!S.hideCal;save();render()}
   else if(a==='hs-done'){S.hsDone=true;save();render()}
   else if(a==='hs-later'){UI.hsLater=true;render()}
   else if(a==='hs-show'){S.hsDone=false;UI.hsLater=false;go('week');render();window.scrollTo(0,0)}
