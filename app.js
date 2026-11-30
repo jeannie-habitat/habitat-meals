@@ -26,7 +26,7 @@ var KEY='habitat-meal-builder-v3';
 var EX_TARGETS={slots:DEFAULT_SLOTS.slice(),name:'',kcal:1600,hp:4,hv:5,hc:4,hf:4,style:'everything',df:false,gf:false,avoid:'',example:true};
 var S=load()||{};
 if(!S.targets)S.targets=Object.assign({},EX_TARGETS);
-S.favs=S.favs||[];S.subs=S.subs||{};S.custom=S.custom||[];S.ticks=S.ticks||{};if(!S.targets.slots||!S.targets.slots.length)S.targets.slots=DEFAULT_SLOTS.slice();
+S.favs=S.favs||[];S.subs=S.subs||{};S.hideCal=!S.showCal;S.custom=S.custom||[];S.ticks=S.ticks||{};if(!S.targets.slots||!S.targets.slots.length)S.targets.slots=DEFAULT_SLOTS.slice();
 function mondayOf(off){var d=new Date();d.setHours(12,0,0,0);var g=d.getDay();d.setDate(d.getDate()-(g===0?6:g-1)+7*(off||0));return d}
 function wkKey(off){var d=mondayOf(off);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 S.plans=S.plans||{};
@@ -39,7 +39,7 @@ var UI={wk:0,view:viewFromHash(),day:todayIdx(),meal:'all',q:'',quick:false,mine
 var art=null,canEdit=false,deleteArmed=null,sampler=null,assets=null,mcpH=null;
 
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({targets:S.targets,plans:S.plans,setup:S.setup,favs:S.favs,custom:S.custom,ticks:S.ticks,hsDone:S.hsDone,hideCal:!!S.hideCal,subs:S.subs}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({targets:S.targets,plans:S.plans,setup:S.setup,favs:S.favs,custom:S.custom,ticks:S.ticks,hsDone:S.hsDone,showCal:!S.hideCal,subs:S.subs}))}catch(e){}}
 function todayIdx(){var d=new Date().getDay();return d===0?6:d-1}
 function viewFromHash(){var h=(location.hash||'').slice(1);return ['week','recipes','prep','shopping','targets','coach'].indexOf(h)>=0?h:'week'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -629,7 +629,7 @@ function ingInfo(lines,total){
 function ingToggle(I){return '';return I.some(function(z){return z&&z.cal>=2.5})?'<button type="button" class="btn small ghost" data-act="ingcal" style="float:right;margin-top:14px" aria-pressed="'+!S.hideCal+'">'+(S.hideCal?'Show calories':'Hide calories')+'</button>':''}
 function ingLi(line,info){
   var t=esc(line);if(!info)return '<li>'+t+'</li>';
-  if(info.sp)t+=' <span class="muted">(about '+info.sp+'g)</span>';
+  if(info.sp&&!S.hideCal)t+=' <span class="muted">(about '+info.sp+'g)</span>';
   if(info.cal>=2.5&&!S.hideCal)t+=' <span class="muted" style="white-space:nowrap">· '+(info.cal<20?Math.round(info.cal):Math.round(info.cal/5)*5)+' cal</span>';
   return '<li>'+t+'</li>'}
 var SWAPS=[[/high[- ]protein (greek )?yog|protein yog/i,'<b>High-protein yoghurt</b> (YoPro, Chobani Fit or similar). Regular Greek-style yoghurt has about half the protein and more calories.'],
