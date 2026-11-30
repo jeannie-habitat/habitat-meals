@@ -47,7 +47,7 @@ function kcal(r){if(r.kcalFix)return r.kcalFix;return Math.round(4*(+r.protein||
 function mac(r,x){return {kcal:Math.round(kcal(r)*x),p:Math.round(r.protein*x),c:Math.round(r.carbs*x),f:Math.round(r.fat*x)}}
 function ALL(){return R.concat(S.custom||[])}
 function byId(id){var A=ALL();for(var i=0;i<A.length;i++)if(A[i].id===id)return A[i];return null}
-function minsTxt(r){return r.custom?(r.readymade?(r.brand?esc(r.brand):'Ready-made'):'My own'):r.mins+' min'}
+function minsTxt(r){return r.custom?(r.readymade?(r.brand?esc(r.brand):'Ready-made'):'My own'):(r.mins>=120?frac(r.mins/60)+' hr':r.mins+' min')}
 function fmt(n){n=Math.round(n*2)/2;return (n%1?n.toFixed(1):String(n))}
 function frac(v){var q=Math.round(v*4)/4,w=Math.floor(q),f=q-w,m={0.25:'¼',0.5:'½',0.75:'¾'}[f]||'';return (w||!m?String(w):'')+m}
 function highProtein(r){var k=kcal(r);return k&&4*r.protein/k>=0.33}
@@ -226,19 +226,41 @@ function filtered(mealFilter,q){
     if(UI.quick&&r.mins>15)return false;
     if(UI.nocook&&r.style==='cook')return false;
     if(UI.cuisine!=='all'&&r.cuisine!==UI.cuisine)return false;
+    if(UI.appl&&UI.appl!=='all'&&!applFits(r,UI.appl))return false;
     if(UI.gotos&&S.favs.indexOf(r.id)<0)return false;
     if(q&&(r.name+' '+(r.source||'')+' '+(r.ingredients||[]).join(' ')).toLowerCase().indexOf(q.toLowerCase())<0)return false;
     return true});
   if(UI.sort)list=list.slice().sort(function(a,b){return b.protein/kcal(b)-a.protein/kcal(a)});
   return list}
 
-function activeFilters(){return (UI.mine?0:1)+(UI.sort?1:0)+(UI.nocook?1:0)+(UI.quick?1:0)+(UI.gotos?1:0)+(UI.cuisine!=='all'?1:0)}
+
+/* ---------- which appliance a recipe is cooked in (from its method) ---------- */
+var APPL=[['stove','Stovetop only'],['oven','Oven only'],['airfryer','Air fryer'],['microwave','Microwave only'],['ricecooker','Rice cooker'],['slowcooker','Slow cooker']];
+var APPL_RE={ricecooker:/rice cooker/i,slowcooker:/slow cooker|crock ?pot/i,airfryer:/air[- ]?fr(y|ie)/i,oven:/\boven\b|\bbake\b|baking (tray|dish|paper)|\broast\b|under the grill|grill (for|until|on)/i,microwave:/microwave/i,
+  stove:/\bpan\b|frying pan|saucepan|\bpot\b|\bwok\b|simmer|bring (it )?to (the |a )?boil|\bboil (the|for|until)|stir-?fry(?! veg| mix| sauce| strips)|sauté|saute|stovetop|(^|[^-\w])fry\b|\bsear\b|poach|\bscramble|\b(cook|brown|fry|sear|grill|boil) (the |your |all the )?(pasta|noodles|spaghetti|penne|soba|quinoa|gnocchi|rice|mince|chicken|beef|pork|eggs?|steak|salmon|bacon|lamb|tofu|prawns|onion|patt(y|ies)|fish|tortellini|ravioli|risoni|lentils)|pan-?fry|griddle|sandwich press|heat (a |the |some )?(oil|pan|wok)/i};
+var APPL_FIX={r30:['oven','stove'],v04:['oven','stove']};
+var applCache={};
+function applOf(r){
+  if(r.custom)return [];if(r.appl)return r.appl;if(applCache[r.id])return applCache[r.id];
+  if(APPL_FIX[r.id])return applCache[r.id]=APPL_FIX[r.id];
+  var t=(r.steps||[]).join(' ').replace(/slow cooker|rice cooker/gi,function(m){return m}),s=[];
+  if(APPL_RE.ricecooker.test(t))s.push('ricecooker');if(APPL_RE.slowcooker.test(t))s.push('slowcooker');
+  var t2=t.replace(/rice cooker|slow cooker/gi,'');
+  ['airfryer','oven','microwave','stove'].forEach(function(k){if(APPL_RE[k].test(t2))s.push(k)});
+  return applCache[r.id]=s}
+function applFits(r,k){
+  var s=applOf(r);if(s.indexOf(k)<0)return false;
+  var alt=s.indexOf('oven')>=0&&s.indexOf('airfryer')>=0&&/oven or (an )?air[- ]?fr|air[- ]?fr(y|ie)r? or (the )?oven/i.test((r.steps||[]).join(' '));
+  var rest=s.filter(function(x){return x!==k&&!(alt&&(x==='oven'||x==='airfryer'))&&!(x==='microwave'&&k!=='microwave')});
+  if(k==='airfryer')return rest.filter(function(x){return x!=='stove'}).length===0;
+  return rest.length===0}
+function activeFilters(){return (UI.appl&&UI.appl!=='all'?1:0)+(UI.mine?0:1)+(UI.sort?1:0)+(UI.nocook?1:0)+(UI.quick?1:0)+(UI.gotos?1:0)+(UI.cuisine!=='all'?1:0)}
 function toggles(){
   return '<div class="chips"><button class="chip" data-act="tog" data-k="mine" aria-pressed="'+UI.mine+'">Suits me</button><button class="chip" data-act="tog" data-k="gotos" aria-pressed="'+UI.gotos+'">★ My go-tos</button><button class="chip" data-act="tog" data-k="nocook" aria-pressed="'+UI.nocook+'">No cooking</button><button class="chip" data-act="tog" data-k="quick" aria-pressed="'+UI.quick+'">15 min or less</button><button class="chip" data-act="tog" data-k="sort" aria-pressed="'+UI.sort+'">Most protein first</button></div>'}
 function filterBox(searchId,q,placeholder,withCuisine){
   var n=activeFilters();
   var h='<div class="searchrow"><input type="search" id="'+searchId+'" placeholder="'+placeholder+'" value="'+esc(q)+'" aria-label="Search"><button class="btn small" data-act="filters" aria-expanded="'+UI.showF+'">Filters'+(n?' · '+n:'')+'</button></div>';
-  if(UI.showF)h+='<div class="filterpanel">'+toggles()+(withCuisine?'<label class="inline-select"><span>Cuisine</span><select id="cuisine">'+[['all','All cuisines']].concat(CUISINES.map(function(c){return [c,c]})).map(function(o){return '<option value="'+o[0]+'"'+(UI.cuisine===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>':'')+'<p class="small muted" style="margin:0">“Suits me” hides anything outside your eating style or foods you’ve left out.</p></div>';
+  if(UI.showF)h+='<div class="filterpanel">'+toggles()+(withCuisine?'<label class="inline-select"><span>Cuisine</span><select id="cuisine">'+[['all','All cuisines']].concat(CUISINES.map(function(c){return [c,c]})).map(function(o){return '<option value="'+o[0]+'"'+(UI.cuisine===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><label class="inline-select"><span>Cooked in</span><select id="appl">'+[['all','Any appliance']].concat(APPL).map(function(o){return '<option value="'+o[0]+'"'+((UI.appl||'all')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>':'')+'<p class="small muted" style="margin:0">“Suits me” hides anything outside your eating style or foods you’ve left out.</p></div>';
   return h}
 function vRecipes(){
   var list=filtered(UI.meal,UI.q);
@@ -261,7 +283,7 @@ var AISLE_LISTS={
  'Meat and seafood':'chicken breast|chicken thigh fillets|cooked chicken (bbq chook, skin off)|cooked peeled prawns|extra lean beef mince|extra lean pork mince|lean beef stir-fry strips|lean chicken mince|lean ham|lean lamb mince|lean rump steak|raw peeled prawns|salmon fillets|shaved roast beef|short cut bacon|sliced turkey breast|smoked salmon|turkey mince|white fish fillets',
  'Tinned and jarred':'flavoured tuna pouches|green olives|grilled peppers from a jar|kalamata olives|light coconut milk|light evaporated milk|passata|pickled ginger|pickled jalapeños|pickled peppers|pickles|stock (liquid, or powder to make it up)|sun-dried tomatoes|tinned artichoke hearts|tinned black beans|tinned brown lentils|tinned cannellini beans|tinned chickpeas|tinned creamed corn|tinned crushed or diced tomatoes|tinned kidney beans|tinned salmon|tinned tuna in springwater|tomato paste|tomato sauce|unsweetened applesauce',
  'Rice, pasta and noodles':'brown rice (uncooked)|couscous (uncooked)|dried red lentils|egg or ramen noodles (dried)|nori sheets|panko breadcrumbs|pasta (dried)|potato gnocchi|protein pasta|pulse pasta|quinoa (uncooked)|rice noodles or vermicelli (dried)|rice paper sheets|soba noodles (dried)|tvp (dry soy mince)|white or jasmine rice (uncooked)|wholemeal pasta (dried)',
- 'Sauces, oils and spreads':'aleppo pepper|almond butter|balsamic vinegar|basil pesto|bbq sauce|biscoff|brown sugar|butter chicken paste|caramelised balsamic vinegar|caster sugar|chilli crisp|curry paste|dijon mustard|fat-free mayonnaise|fish sauce|furikake|gochujang|green curry paste|half-fat kewpie mayonnaise|hoisin sauce|honey|hot chilli sauce|hot english mustard|light mayonnaise|maple syrup|mayonnaise|mirin|nutella|olive oil|oyster sauce|palm sugar|peanut butter|ranch dressing|red curry paste|red wine vinegar|rice vinegar|salsa|salt-reduced soy sauce|sesame oil|sriracha|stevia|sugar|sugar-free maple syrup|sweet chilli sauce|tabasco|tahini|tamarind purée|tandoori paste|teriyaki sauce|tom yum paste|tonkatsu sauce|vegemite|white miso|white vinegar',
+ 'Sauces, oils and spreads':'japanese curry roux blocks|aleppo pepper|almond butter|balsamic vinegar|basil pesto|bbq sauce|biscoff|brown sugar|butter chicken paste|caramelised balsamic vinegar|caster sugar|chilli crisp|curry paste|dijon mustard|fat-free mayonnaise|fish sauce|furikake|gochujang|green curry paste|half-fat kewpie mayonnaise|hoisin sauce|honey|hot chilli sauce|hot english mustard|light mayonnaise|maple syrup|mayonnaise|mirin|nutella|olive oil|oyster sauce|palm sugar|peanut butter|ranch dressing|red curry paste|red wine vinegar|rice vinegar|salsa|salt-reduced soy sauce|sesame oil|sriracha|stevia|sugar|sugar-free maple syrup|sweet chilli sauce|tabasco|tahini|tamarind purée|tandoori paste|teriyaki sauce|tom yum paste|tonkatsu sauce|vegemite|white miso|white vinegar',
  'Baking and spices':'almond meal|baking powder|bicarbonate of soda|black pepper|cardamom|chilli flakes|chilli powder|chinese five spice|cinnamon|cocoa powder|cornflour|cumin|dark chocolate chips|desiccated coconut|dried mint|dried thyme|everything bagel seasoning|garam masala|garlic powder|italian seasoning|milk chocolate chips|nutmeg|oregano|paprika|plain flour|poppy seeds|rosemary|salt|self-raising flour|sesame seeds|shawarma spice|smoked paprika|sprinkles|star anise|sugar-free jelly sachets (10g)|taco seasoning|turmeric|vanilla extract|vegan chocolate chips|white baking chips|white pepper',
  'Breakfast and snacks':'almonds|beef jerky|biscoff biscuits|carman’s or sam’s pantry bars|cashews|chia seeds|chocolate|coastal crunch protein granola|cobs sea salt popcorn snack packs|cobs sweet & salty popcorn|coffee|corn chips|cruskits|curly wurlys|dark chocolate|dates|flax seeds|fruit and nut mix|granola|high protein milo cereal|jarrah hot chocolate sachets|kinder bueno bars|lcm bars|le snaks|m&ms|milky way fun sizes|natural muesli|oreos|peanuts|pepitas|plant protein powder|protein bars|protein powder|rice bubbles|rice cakes|rice crackers|roll-ups|rolled oats|rolled oats (gluten-free if needed)|savoiardi biscuits|shapes|sunbites grain waves multipack bags|thin rice cakes|tim tams|tiny teddies bags (23g)|uncle tobys chewy muesli bars|walnuts|weet-bix|wholegrain crackers|woolworths crunchy roasted fava beans',
  'Dairy, eggs and fridge':'almond milk (unsweetened)|babybels|bega stringers cheese sticks|burrata|butter|coles light cheese and crackers packs|cottage cheese|cream cheese|egg whites (or liquid egg white)|eggs|fat-free cream cheese|feta|firm tofu|flavoured high-protein yoghurt (e.g. yopro)|fresh pasta|greek yoghurt|high-protein flavoured milk|high-protein flavoured milks|high-protein greek yoghurt|hummus|kimchi|light cream|light cream cheese|light grated cheese|light ricotta|lite margarine|mozzarella|oat cream|parmesan|pauls low fat chocolate mousse tubs|plain soy yoghurt|plant-based ham|ready-made tabouli|skim or light milk|soy milk|spinach and ricotta tortellini|tasty cheese|tempeh|tzatziki|wicked sister high protein puddings',
@@ -564,6 +586,7 @@ var EST_RULES=[
 ];
 EST_RULES.unshift([/milky way|fun size|snickers|mars bar|twix|kit ?kat|\bbar\b.*\(/,'__none'],[/stock|broth|bouillon/,'stock'],[/fish sauce/,'fish_sauce'],[/olive oil|(?:^|\s)oil\b|cooking spray/,'olive_oil'],[/cherry tomato/,'tomato'],[/lettuce cups?/,'lettuce_cup']);
 EST_RULES.push([/biscoff|biscuits?\b/,'biscuit']);
+EST_RULES.unshift([/curry roux|japanese curry/,'curry_roux'],[/pork loin|pork fillet|pork shoulder/,'pork_loin'],[/beef chuck|chuck|beef blade/,'beef_chuck'],[/apple (juice|cider)(?! vinegar)/,'apple_juice'],[/risoni|orzo/,'pasta'],[/butter chicken paste/,'bc_paste']);
 var EST_PC={biscuit:8,bacon:30,olives:4,dumplings:25,dumpling:25,sriracha:5,protein_bar:60,egg:50,egg_white:33,banana:120,apple:150,mandarin:80,kiwi:75,avocado:150,mango:250,tomato:120,onion:150,capsicum:200,carrot:120,potato:150,sweet_potato:250,zucchini:200,cucumber:100,eggplant:300,bread:40,sourdough:50,wrap:60,pita:60,bagel:90,thins:50,roll:60,croissant:60,taco_shell:12,corn_tortilla:30,rice_paper:8,rice_cakes:9,crackers:6,babybel:20,lettuce:400,peach:150,dates:8,mushroom:20,cherries:8};
 var EST_CUP={oats:90,rice_dry:190,flour:125,spinach:30,lettuce:40,berries:150,corn:160,quinoa_dry:170,mixed_veg:150,cheddar:110,light_cheese:110,greek_yog:245,hp_yoghurt:250,cottage:220,milk:250,almond_milk:250,soy_milk:250,broccoli:90,carrot:130,zucchini:120,mushroom:70,pasta:100,rice_noodles:60,couscous_dry:170,white_rice:160,granola:100,muesli:100,slaw:90,sprouts:30,cauliflower:100,capsicum:140,tomato:150,cucumber:130,onion:160,egg_white:240,whey:120,chickpeas:160,black_beans:180,lentils_tin:190,red_lentils:190,kidney_beans:180,cannellini:180,edamame:150};
 function estGrams(p,key){
@@ -804,7 +827,7 @@ root.addEventListener('click',function(e){
   else if(a==='hs-later'){UI.hsLater=true;render()}
   else if(a==='hs-show'){S.hsDone=false;UI.hsLater=false;go('week');render();window.scrollTo(0,0)}
   else if(a==='clear-search'){if(UI.sheet&&UI.sheet.type==='pick')UI.sheet.q='';else UI.q='';render();var qi=DOC.getElementById(UI.sheet?'pq':'q');if(qi)qi.focus()}
-  else if(a==='clear-filters'){UI.q='';if(UI.sheet&&UI.sheet.type==='pick')UI.sheet.q='';UI.mine=true;UI.sort=false;UI.nocook=false;UI.quick=false;UI.gotos=false;UI.cuisine='all';UI.meal='all';UI.showF=false;render()}
+  else if(a==='clear-filters'){UI.q='';if(UI.sheet&&UI.sheet.type==='pick')UI.sheet.q='';UI.mine=true;UI.sort=false;UI.nocook=false;UI.quick=false;UI.gotos=false;UI.cuisine='all';UI.appl='all';UI.meal='all';UI.showF=false;render()}
   else if(a==='wk'){var w=+b.dataset.w;if(w!==UI.wk){useWeek(w);UI.day=w===0?todayIdx():0;render()}}
   else if(a==='copy-week'){var src=planFor(0),dst=planFor(1),filled=0;DAYS.forEach(function(x){SLOTS.forEach(function(z){if(dst[x]&&dst[x][z[0]])filled++})});
     if(filled&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Next week already has meals. Tap again to replace them';return}
@@ -856,6 +879,7 @@ root.addEventListener('click',function(e){
 root.addEventListener('change',function(e){
   var t=e.target;
   if(t.id==='cuisine'){UI.cuisine=t.value;render();return}
+  if(t.id==='appl'){UI.appl=t.value;render();return}
   if(t.id==='e-photo'&&t.files&&t.files[0]){uploadPhoto(t.files[0]);return}
   if(t.id==='imp-files'){UI.imp.files=[].slice.call(t.files||[]).slice(0,4);UI.imp.msg=UI.imp.files.length?UI.imp.files.length+' screenshot'+(UI.imp.files.length>1?'s':'')+' ready':'';var st=DOC.getElementById('imp-status');if(st)st.textContent=UI.imp.msg;return}if(t.dataset&&t.dataset.act==='tick'){if(t.checked)S.ticks[t.dataset.k]=1;else delete S.ticks[t.dataset.k];save();t.closest('.shop-item').classList.toggle('done',t.checked)}});
 root.addEventListener('focusin',function(e){var t=e.target;if(t&&t.id==='q'){var f=t.closest('.filters');if(f){setTimeout(function(){var y=f.getBoundingClientRect().top;if(y<0||y>120)window.scrollBy(0,y-8)},60)}}});
